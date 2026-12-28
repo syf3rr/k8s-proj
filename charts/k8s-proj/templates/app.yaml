@@ -1,36 +1,44 @@
-{{- range $name, $c := .Values.components }}   # повторити для кожного компонента
+{{- range $name, $c := .Values.components }}
 ---
 apiVersion: apps/v1
-kind: Deployment                  # керує подами
+kind: Deployment
 metadata:
   name: k8s-proj-{{ $name }}
 spec:
-  replicas: 2                     # дві копії
+  replicas: 2
   selector:
-    matchLabels: { app: k8s-proj-{{ $name }} }   # які поди його
+    matchLabels: { app: k8s-proj-{{ $name }} }
   template:
     metadata:
-      labels: { app: k8s-proj-{{ $name }} }      # мітка пода
+      labels: { app: k8s-proj-{{ $name }} }
     spec:
       containers:
         - name: {{ $name }}
           image: {{ $c.image }}
-          imagePullPolicy: IfNotPresent   # брати локальний образ, якщо є
+          imagePullPolicy: IfNotPresent
+          {{- if eq $name "backend" }}
+          env:
+            - { name: PGHOST, value: k8s-proj-postgres }
+            - { name: PGUSER, value: cars }
+            - { name: PGDATABASE, value: cars }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: password } }
+          {{- end }}
           ports:
             - containerPort: {{ $c.port }}
-          readinessProbe:                 # чи можна слати трафік
+          readinessProbe:
             httpGet: { path: {{ $c.probePath }}, port: {{ $c.port }} }
-          livenessProbe:                  # чи не треба перезапустити
+          livenessProbe:
             httpGet: { path: {{ $c.probePath }}, port: {{ $c.port }} }
             initialDelaySeconds: 10
           resources:
-            requests: { cpu: 50m, memory: 64Mi }   # гарантовано
-            limits: { memory: 256Mi }              # максимум пам'яті
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
 ---
 apiVersion: v1
-kind: Service                     # стабільна адреса для подів
+kind: Service
 metadata:
-  name: k8s-proj-{{ $name }}      # це ім'я використовує nginx.conf
+  name: k8s-proj-{{ $name }}
 spec:
   type: {{ if $c.nodePort }}NodePort{{ else }}ClusterIP{{ end }}
   selector: { app: k8s-proj-{{ $name }} }
