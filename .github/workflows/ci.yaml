@@ -33,8 +33,10 @@ jobs:
             name=${item%%:*}
             dir=${item#*:}
             image=$REGISTRY/k8s-proj-$name:${GITHUB_SHA::7}
-            docker build -t $image $dir
-            docker push $image
+            docker build --provenance=false --sbom=false \
+              --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY \
+              -t $image $dir
+            docker push $image || { sleep 30; docker push $image; }
             yq -i ".components.$name.image = \"$image\"" charts/k8s-proj/values.yaml
           done
 
