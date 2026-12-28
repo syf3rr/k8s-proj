@@ -125,6 +125,26 @@ app.post('/api/cars/:id/buy', requireAuth, wrap(async (req, res) => {
   }
 }));
 
+// Зняти з продажу: авто з гаража повертається в гараж, нове оголошення видаляється
+app.delete('/api/cars/:id', requireAuth, wrap(async (req, res) => {
+  const args = [whole(Number(req.params.id), 1, 2147483647, 'ID'), req.user.id];
+  const mine = 'id = $1 AND seller_id = $2 AND buyer_id IS NULL';
+  const back = await pool.query(`UPDATE cars SET buyer_id = seller_id WHERE ${mine} AND resold`, args);
+  const gone = back.rowCount || (await pool.query(`DELETE FROM cars WHERE ${mine} AND NOT resold`, args)).rowCount;
+  if (!gone) throw fail(409, 'Оголошення вже недоступне');
+  res.json({ ok: true });
+}));
+
+app.post('/api/cars/:id/resell', requireAuth, wrap(async (req, res) => {
+  const id = whole(Number(req.params.id), 1, 2147483647, 'ID');
+  const price = whole(req.body.price, 1, 100000000, 'Ціна');
+  const { rowCount } = await pool.query(
+    `UPDATE cars SET seller_id = $2, buyer_id = NULL, price = $3, resold = TRUE
+     WHERE id = $1 AND buyer_id = $2`, [id, req.user.id, price]);
+  if (!rowCount) throw fail(409, 'Цього авто немає у вашому гаражі');
+  res.json({ ok: true });
+}));
+
 app.use((err, req, res, next) => {
   if (!err.status) console.error(err);
   res.status(err.status || 500).json({ error: err.status ? err.message : 'Помилка сервера. Спробуйте ще раз' });
@@ -142,7 +162,8 @@ async function init() {
     CREATE TABLE IF NOT EXISTS cars (
       id SERIAL PRIMARY KEY, seller_id INT NOT NULL REFERENCES users, buyer_id INT REFERENCES users,
       make TEXT NOT NULL, model TEXT NOT NULL, year INT NOT NULL, mileage INT NOT NULL,
-      price BIGINT NOT NULL CHECK (price > 0), image TEXT NOT NULL DEFAULT '');`);
+      price BIGINT NOT NULL CHECK (price > 0), image TEXT NOT NULL DEFAULT '');
+    ALTER TABLE cars ADD COLUMN IF NOT EXISTS resold BOOLEAN NOT NULL DEFAULT FALSE;`);
 }
 
 init()

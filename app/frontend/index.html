@@ -93,9 +93,9 @@ function say(text) {
   clearTimeout(timer);
   timer = setTimeout(() => $('#msg').hidden = true, 4000);
 }
-async function api(path, body) {
-  const res = await fetch('/api' + path, body && {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+async function api(path, body, method = 'POST') {
+  const res = await fetch('/api' + path, (body || method === 'DELETE') && {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
   const data = await res.json().catch(() => ({ error: 'Сервер не відповідає' }));
   if (!res.ok) throw new Error(data.error);
@@ -116,9 +116,10 @@ function draw() {
   const list = cars.filter(c =>
     tab === 'sale' ? !c.buyer_id : tab === 'mine' ? c.seller_id === me.id : c.buyer_id === me.id);
   $('#grid').innerHTML = list.map(c => {
-    const action = c.buyer_id ? '<b>Продано</b>'
+    const action = tab === 'bought' ? `<button data-resell="${c.id}">Виставити на продаж</button>`
+      : c.buyer_id ? '<b>Продано</b>'
       : !me ? '<span>Увійдіть, щоб купити</span>'
-      : c.seller_id === me.id ? '<span>Ваше оголошення</span>'
+      : c.seller_id === me.id ? `<button class="quiet" data-remove="${c.id}">Зняти з продажу</button>`
       : `<button data-buy="${c.id}">Купити</button>`;
     const photo = c.image ? `style="background-image:url('${esc(encodeURI(c.image).replace(/'/g, '%27'))}')"` : '';
     return `<article><div class="photo" ${photo}>${c.image ? '' : esc(c.make)}</div><div class="body">
@@ -150,7 +151,14 @@ $('#sell').onsubmit = e => {
 $('#logout').onclick = () => run(() => api('/logout', {}));
 $('#tabs').onclick = e => { if (e.target.dataset.tab) { tab = e.target.dataset.tab; draw(); } };
 $('#grid').onclick = e => {
-  const id = e.target.dataset.buy;
+  const { buy: id, remove, resell } = e.target.dataset;
+  if (remove && confirm('Зняти це авто з продажу?'))
+    run(() => api(`/cars/${remove}`, null, 'DELETE'), 'Оголошення знято');
+  if (resell) {
+    const price = prompt('Нова ціна, $');
+    if (price !== null)
+      run(() => api(`/cars/${resell}/resell`, { price: Number(price) }), 'Авто виставлено на продаж');
+  }
   if (id && confirm('Купити це авто?')) run(() => api(`/cars/${id}/buy`, {}), 'Авто куплено. Воно у вашому гаражі');
 };
 run(async () => {});
