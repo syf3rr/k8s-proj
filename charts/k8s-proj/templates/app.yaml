@@ -1,0 +1,43 @@
+{{- range $name, $c := .Values.components }}   # повторити для кожного компонента
+---
+apiVersion: apps/v1
+kind: Deployment                  # керує подами
+metadata:
+  name: k8s-proj-{{ $name }}
+spec:
+  replicas: 2                     # дві копії
+  selector:
+    matchLabels: { app: k8s-proj-{{ $name }} }   # які поди його
+  template:
+    metadata:
+      labels: { app: k8s-proj-{{ $name }} }      # мітка пода
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: {{ $c.image }}
+          imagePullPolicy: IfNotPresent   # брати локальний образ, якщо є
+          ports:
+            - containerPort: {{ $c.port }}
+          readinessProbe:                 # чи можна слати трафік
+            httpGet: { path: {{ $c.probePath }}, port: {{ $c.port }} }
+          livenessProbe:                  # чи не треба перезапустити
+            httpGet: { path: {{ $c.probePath }}, port: {{ $c.port }} }
+            initialDelaySeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }   # гарантовано
+            limits: { memory: 256Mi }              # максимум пам'яті
+---
+apiVersion: v1
+kind: Service                     # стабільна адреса для подів
+metadata:
+  name: k8s-proj-{{ $name }}      # це ім'я використовує nginx.conf
+spec:
+  type: {{ if $c.nodePort }}NodePort{{ else }}ClusterIP{{ end }}
+  selector: { app: k8s-proj-{{ $name }} }
+  ports:
+    - port: {{ $c.port }}
+      targetPort: {{ $c.port }}
+      {{- if $c.nodePort }}
+      nodePort: {{ $c.nodePort }}
+      {{- end }}
+{{- end }}

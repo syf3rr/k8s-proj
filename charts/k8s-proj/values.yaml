@@ -1,0 +1,14 @@
+components:
+  backend:
+    image: k8s-proj-backend:local    # який образ запускати
+    port: 3000                    # порт контейнера і Service
+    probePath: /health            # куди перевіряти здоров'я
+  frontend:
+    image: k8s-proj-frontend:local
+    port: 8080
+    probePath: /
+  nginx:
+    image: k8s-proj-nginx:local
+    port: 8080
+    probePath: /nginx-health
+    nodePort: 30080               # вхід ззовні (див. Terraform)

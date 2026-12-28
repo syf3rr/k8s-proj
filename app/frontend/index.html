@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DevOps Lab UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-glow-1: rgba(56, 189, 248, 0.16);
+      --bg-glow-2: rgba(99, 102, 241, 0.14);
+      --surface: rgba(15, 23, 42, 0.78);
+      --surface-elevated: rgba(30, 41, 59, 0.65);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-focus: rgba(56, 189, 248, 0.65);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --ok: #22c55e;
+      --err: #f87171;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(900px 520px at 12% -8%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(760px 480px at 92% 108%, var(--bg-glow-2), transparent 60%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+      background-size: auto, auto, 36px 36px, 36px 36px;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 660px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #f8fafc 20%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(56, 189, 248, 0.1);
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .meta.is-ok .dot {
+      background: var(--ok);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.8);
+    }
+
+    .meta.is-err .dot {
+      background: var(--err);
+      box-shadow: 0 0 12px rgba(248, 113, 113, 0.8);
+    }
+
+    .meta.is-err {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(127, 29, 29, 0.22);
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.7);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    input::placeholder { color: #64748b; }
+
+    input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    button {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: #06101d;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.35);
+    }
+
+    button:active { transform: translateY(0); }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    ul:empty { display: none; }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 15px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    li:hover {
+      border-color: rgba(148, 163, 184, 0.35);
+      transform: translateX(2px);
+    }
+
+    .item-id {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      padding: 3px 8px;
+      border-radius: 7px;
+    }
+
+    @media (max-width: 520px) {
+      .card { padding: 20px; }
+      form { flex-direction: column; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="card">
+      <div class="header">
+        <h1>DevOps Lab</h1>
+        <span class="badge">k8s-proj</span>
+      </div>
+
+      <div class="meta" id="status">
+        <span class="dot"></span>
+        <span id="status-text">Перевірка /health...</span>
+      </div>
+
+      <form id="form">
+        <input id="name" placeholder="Новий елемент" required />
+        <button type="submit">Додати</button>
+      </form>
+
+      <ul id="items"></ul>
+    </section>
+  </main>
+
+  <script>
+    const statusBox = document.getElementById('status');
+    const statusEl = document.getElementById('status-text');
+    const listEl = document.getElementById('items');
+    const formEl = document.getElementById('form');
+    const inputEl = document.getElementById('name');
+
+    async function load() {
+      const [h, r] = await Promise.all([fetch('/health'), fetch('/api/items')]);
+      if (!h.ok || !r.ok) throw new Error('API error');
+      const health = await h.json();
+      const data = await r.json();
+      statusBox.classList.remove('is-err');
+      statusBox.classList.add('is-ok');
+      statusEl.textContent = `API: ${health.status} | host: ${data.host}`;
+      listEl.innerHTML = data.items
+        .map((i) => `<li><span class="item-id">#${i.id}</span><span>${escapeHtml(i.name)}</span></li>`)
+        .join('');
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: inputEl.value }),
+      });
+      inputEl.value = '';
+      await load();
+    });
+
+    load().catch(() => {
+      statusBox.classList.remove('is-ok');
+      statusBox.classList.add('is-err');
+      statusEl.textContent = "Помилка з'єднання з API";
+    });
+  </script>
+</body>
+</html>

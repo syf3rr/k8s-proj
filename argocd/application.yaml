@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application                  # "що і куди розгортати"
+metadata:
+  name: k8s-proj
+  namespace: argocd                # тут живе Argo CD
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/syf3rr/k8s-proj.git   # твій репозиторій
+    targetRevision: main           # гілка
+    path: charts/k8s-proj          # де лежить чарт
+  destination:
+    server: https://kubernetes.default.svc   # цей самий кластер
+    namespace: k8s-proj
+  syncPolicy:
+    automated:
+      prune: true                  # видаляти те, чого вже немає в Git
+      selfHeal: true               # відкочувати ручні зміни в кластері
+    syncOptions:
+      - CreateNamespace=true
