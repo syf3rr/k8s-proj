@@ -93,10 +93,16 @@ function say(text) {
   clearTimeout(timer);
   timer = setTimeout(() => $('#msg').hidden = true, 4000);
 }
-async function api(path, body, method = 'POST') {
-  const res = await fetch('/api' + path, (body || method === 'DELETE') && {
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-  });
+async function api(path, body, method) {
+  const options = {};
+  if (body || method) {
+    options.method = method || 'POST';
+    if (body) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(body);
+    }
+  }
+  const res = await fetch('/api' + path, options);
   const data = await res.json().catch(() => ({ error: 'Сервер не відповідає' }));
   if (!res.ok) throw new Error(data.error);
   return data;
