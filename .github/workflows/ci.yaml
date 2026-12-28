@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'nginx/**', '.github/workflows/ci.yaml']  # коли запускати
+  workflow_dispatch:                  # і вручну кнопкою
+
+permissions:
+  contents: write                     # закомітити новий тег
+  packages: write                     # пушити образи в GHCR
+
+concurrency:
+  group: ci                           # запуски не йдуть паралельно
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      REGISTRY: ghcr.io/syf3rr
+    steps:
+      - uses: actions/checkout@v6     # забрати код
+        with:
+          ref: main
+
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push
+        run: |
+          for item in backend:app/backend frontend:app/frontend nginx:nginx; do
+            name=${item%%:*}
+            dir=${item#*:}
+            image=$REGISTRY/k8s-proj-$name:${GITHUB_SHA::7}
+            docker build -t $image $dir
+            docker push $image
+            yq -i ".components.$name.image = \"$image\"" charts/k8s-proj/values.yaml
+          done
+
+      - name: Commit new tags
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add charts/k8s-proj/values.yaml
+          git diff --cached --quiet || git commit -m "ci: update image tags to ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push
