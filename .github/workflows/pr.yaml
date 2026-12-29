@@ -1,0 +1,33 @@
+name: pr-checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read        # перевіркам досить читання
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Helm lint
+        run: helm lint charts/k8s-proj
+
+      - uses: hashicorp/setup-terraform@v3 
+
+      - name: Terraform checks
+        run: |
+          terraform fmt -check -recursive infra
+          terraform -chdir=infra/environments/dev init -backend=false
+          terraform -chdir=infra/environments/dev validate
+
+      - name: Build images
+        run: |
+          for item in backend:app/backend frontend:app/frontend nginx:nginx; do
+            name=${item%%:*}
+            dir=${item#*:}
+            docker build -t $name:test $dir
+          done
