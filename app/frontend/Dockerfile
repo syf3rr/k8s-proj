@@ -1,4 +1,8 @@
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginx/nginx-unprivileged:1.30-alpine
+
+USER root
+RUN apk upgrade --no-cache
+USER 101
 
 COPY index.html /usr/share/nginx/html/index.html
 

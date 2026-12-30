@@ -31,3 +31,11 @@ jobs:
             dir=${item#*:}
             docker build -t $name:test $dir
           done
+
+      - name: Scan images
+        run: |
+          for name in backend frontend nginx; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              aquasec/trivy:0.77.0 image \
+              --severity CRITICAL --ignore-unfixed --exit-code 1 $name:test
+          done
